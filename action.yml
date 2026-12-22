@@ -1,0 +1,88 @@
+name: "Sharable Security Scanner"
+description: "Audit vibe-coded apps (Lovable, Bolt, v0, Replit, Base44 & Supabase) for missing RLS, exposed PostgREST routes & leaked keys with SARIF output."
+author: "Sharable (sharable.work)"
+branding:
+  icon: "shield"
+  color: "purple"
+
+inputs:
+  target:
+    description: "Target to scan: local directory, .zip file, live URL (https://...), or GitHub owner/repo."
+    required: false
+    default: "."
+  format:
+    description: "Output format: table | json | sarif | md."
+    required: false
+    default: "sarif"
+  out:
+    description: "File path to write the scan report (e.g. sharable-scan.sarif)."
+    required: false
+    default: "sharable-scan.sarif"
+  fail-on:
+    description: "Fail the workflow if findings meet or exceed severity: critical | high | medium | low (leave empty to never fail)."
+    required: false
+    default: ""
+  no-live-probes:
+    description: "Set to 'true' to skip passive network probes against PostgREST / GoTrue."
+    required: false
+    default: "true"
+  github-token:
+    description: "Optional GitHub token when scanning remote GitHub repositories."
+    required: false
+    default: ""
+
+outputs:
+  report-path:
+    description: "Path to the generated report file."
+    value: ${{ steps.run-scan.outputs.report-path }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Setup Node.js 24
+      uses: actions/setup-node@v4
+      with:
+        node-version: "24"
+
+    - name: Setup pnpm
+      uses: pnpm/action-setup@v4
+      with:
+        package_json_file: ${{ github.action_path }}/package.json
+
+    - name: Install scanner dependencies
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: pnpm install --frozen-lockfile
+
+    - name: Run Sharable Security Scanner
+      id: run-scan
+      shell: bash
+      env:
+        SCAN_TARGET: ${{ inputs.target }}
+        SCAN_FORMAT: ${{ inputs.format }}
+        SCAN_OUT: ${{ inputs.out }}
+        SCAN_FAIL_ON: ${{ inputs.fail-on }}
+        SCAN_NO_LIVE: ${{ inputs.no-live-probes }}
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+      run: |
+        set -euo pipefail
+        TARGET_ABS="$SCAN_TARGET"
+        if [[ ! "$SCAN_TARGET" =~ ^https?:// ]] && [[ -e "$SCAN_TARGET" ]]; then
+          TARGET_ABS="$(cd "$(dirname "$SCAN_TARGET")" && pwd)/$(basename "$SCAN_TARGET")"
+        fi
+        OUT_ABS="$SCAN_OUT"
+        if [[ "$SCAN_OUT" != /* ]]; then
+          OUT_ABS="$(pwd)/$SCAN_OUT"
+        fi
+
+        ARGS=("$TARGET_ABS" "--format" "$SCAN_FORMAT" "--out" "$OUT_ABS")
+        if [[ -n "$SCAN_FAIL_ON" ]]; then
+          ARGS+=("--fail-on" "$SCAN_FAIL_ON")
+        fi
+        if [[ "$SCAN_NO_LIVE" == "true" ]]; then
+          ARGS+=("--no-live-probes")
+        fi
+
+        echo "report-path=$OUT_ABS" >> "$GITHUB_OUTPUT"
+        cd "${{ github.action_path }}"
+        pnpm scan "${ARGS[@]}"
