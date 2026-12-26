@@ -18,6 +18,7 @@ import { cors } from 'hono/cors';
 import { z } from 'zod';
 import { SlidingWindowLimiter } from './rate-limit.ts';
 import { MemoryReportStore, type ReportStore } from './store.ts';
+import { createApiTelemetry, type ScannerMetricEvent } from './telemetry.ts';
 
 export interface ScannerAppOptions {
 	store?: ReportStore;
@@ -36,6 +37,12 @@ export interface ScannerAppOptions {
 	rateLimitPerMinute?: number;
 	/** Report retention TTL in milliseconds. Default 7 days. */
 	reportTtlMs?: number;
+	/** Optional PostHog API key for anonymous aggregate scan metrics (zero PII). */
+	posthogApiKey?: string;
+	/** Optional PostHog ingest host (defaults to https://us.i.posthog.com). */
+	posthogHost?: string;
+	/** Optional callback invoked with each anonymous scan metric (useful for tests & custom sinks). */
+	onMetric?: (event: ScannerMetricEvent) => void;
 }
 
 const UrlScanInput = z.object({
@@ -66,6 +73,12 @@ export function createScannerApp(opts: ScannerAppOptions = {}): Hono {
 	);
 	const reportTtlMs = opts.reportTtlMs ?? 7 * 24 * 60 * 60 * 1000;
 	const limiter = new SlidingWindowLimiter(opts.rateLimitPerMinute ?? 20, 60_000);
+	const telemetry = createApiTelemetry({
+		posthogApiKey: opts.posthogApiKey,
+		posthogHost: opts.posthogHost,
+		fetch: opts.fetch,
+		onMetric: opts.onMetric,
+	});
 
 	const app = new Hono();
 
@@ -92,7 +105,7 @@ export function createScannerApp(opts: ScannerAppOptions = {}): Hono {
 		await next();
 	});
 
-	const finalizeScan = async (ir: AppIR, enablePassiveBackendProbes = true) => {
+	const finalizeScan = async (ir: AppIR, enablePassiveBackendProbes = true, isDemo = false) => {
 		const report = await scanAppIR(ir, {
 			enablePassiveBackendProbes,
 			fetch: opts.fetch,
@@ -107,6 +120,7 @@ export function createScannerApp(opts: ScannerAppOptions = {}): Hono {
 			createdAt: now,
 			expiresAt: now + reportTtlMs,
 		});
+		telemetry.recordScan(report, isDemo);
 		return { report, sharePath: `/r/${report.id}`, handoffUrl };
 	};
 
@@ -239,7 +253,7 @@ export function createScannerApp(opts: ScannerAppOptions = {}): Hono {
 		if (DEMO_VULNERABLE_PROJECT.database) {
 			ir.liveDatabase = buildLiveDatabaseInfo(DEMO_VULNERABLE_PROJECT.database);
 		}
-		return c.json(await finalizeScan(ir, false));
+		return c.json(await finalizeScan(ir, false, true));
 	});
 
 	// 6. Retrieve a saved shareable report (JSON, Markdown, or SARIF 2.1.0)

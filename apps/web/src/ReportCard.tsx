@@ -1,5 +1,6 @@
 import type { Finding, Grade, ScanReport, Severity } from '@sharable/scanner';
 import { useState } from 'react';
+import { decorateHandoffUrl, trackScannerEvent } from './telemetry.ts';
 
 interface ReportCardProps {
 	report: ScanReport;
@@ -60,9 +61,16 @@ export function ReportCard({ report, sharePath, handoffUrl, apiBase }: ReportCar
 	const copyShareUrl = async () => {
 		const url = `${window.location.origin}${sharePath}`;
 		await navigator.clipboard.writeText(url).catch(() => {});
+		trackScannerEvent('scanner_report_shared', {
+			action: 'copy_link',
+			grade: report.grade,
+			platform: report.platform,
+		});
 		setCopied(true);
 		setTimeout(() => setCopied(false), 2000);
 	};
+
+	const trackedHandoffUrl = decorateHandoffUrl(handoffUrl);
 
 	const renderFinding = (f: Finding) => {
 		const location = f.evidence.file
@@ -169,6 +177,13 @@ export function ReportCard({ report, sharePath, handoffUrl, apiBase }: ReportCar
 						href={`${apiBase}/api/reports/${report.id}?format=md`}
 						target="_blank"
 						rel="noreferrer"
+						onClick={() =>
+							trackScannerEvent('scanner_report_shared', {
+								action: 'download_md',
+								grade: report.grade,
+								platform: report.platform,
+							})
+						}
 					>
 						Markdown
 					</a>
@@ -177,6 +192,13 @@ export function ReportCard({ report, sharePath, handoffUrl, apiBase }: ReportCar
 						href={`${apiBase}/api/reports/${report.id}?format=sarif`}
 						target="_blank"
 						rel="noreferrer"
+						onClick={() =>
+							trackScannerEvent('scanner_report_shared', {
+								action: 'download_sarif',
+								grade: report.grade,
+								platform: report.platform,
+							})
+						}
 					>
 						SARIF (CI)
 					</a>
@@ -199,7 +221,19 @@ export function ReportCard({ report, sharePath, handoffUrl, apiBase }: ReportCar
 						sharing, KMS secrets, and an automatic REST API and MCP server—with zero data migration.
 					</p>
 				</div>
-				<a className="btn-primary" href={handoffUrl}>
+				<a
+					className="btn-primary"
+					href={trackedHandoffUrl}
+					onClick={() =>
+						trackScannerEvent('scanner_handoff_clicked', {
+							platform: report.platform,
+							grade: report.grade,
+							score: report.score,
+							critical_count: report.summary.critical,
+							high_count: report.summary.high,
+						})
+					}
+				>
 					Port &amp; Secure in Sharable →
 				</a>
 			</div>
