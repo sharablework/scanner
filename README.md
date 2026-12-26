@@ -13,6 +13,7 @@
   </p>
 
   <p>
+    <a href="https://scan.sharable.work"><img alt="Live Web Scanner" src="https://img.shields.io/badge/Try_Web_Scanner-scan.sharable.work-ff5c8a?style=for-the-badge&logoColor=white"/></a>
     <a href="./LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/License-Apache_2.0-22d98a?style=for-the-badge&logoColor=280f32"/></a>
     <a href="#github-action-code-scanning-sarif"><img alt="SARIF 2.1.0" src="https://img.shields.io/badge/SARIF_2.1.0-a8329b?style=for-the-badge&logoColor=white"/></a>
     <a href="https://sharable.work/security"><img alt="Security & IT" src="https://img.shields.io/badge/sharable.work%2Fsecurity-5d2182?style=for-the-badge&logoColor=white"/></a>
@@ -37,9 +38,9 @@ AI app builders make it easy to ship a working prototype in 20 minutes - and jus
 
 ---
 
-## GitHub Action (Code Scanning / SARIF)
+## GitHub Action (Code Scanning SARIF + PR Security Scorecard)
 
-Run the scanner on every pull request and surface findings directly in GitHub's **Security -> Code scanning** tab:
+Run the scanner on every pull request to post an in-place **Security Scorecard comment** (updated on each push, never spammed) and surface findings directly in GitHub's **Security -> Code scanning** tab:
 
 ```yaml
 name: Vibe-Code Security Scan
@@ -51,6 +52,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: write
   security-events: write
 
 jobs:
@@ -60,11 +62,12 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Run Sharable Security Scanner
-        uses: sharablework/scanner@main
+        uses: sharablework/scanner@v0.2.0
         with:
           target: .
           format: sarif
           out: sharable-scan.sarif
+          comment-on-pr: "true"
           fail-on: high
           no-live-probes: "true"
 
@@ -76,6 +79,16 @@ jobs:
 ```
 
 You can also point `target` at a deployed preview URL (e.g. `https://my-app.lovable.app`) and set `no-live-probes: "false"` to include passive PostgREST / GoTrue checks.
+
+### Add a Security Badge to Your README
+
+Let users and contributors know your app is checked for missing Postgres RLS policies, exposed tables, and leaked keys on every PR:
+
+```markdown
+[![RLS Checked by Sharable](https://img.shields.io/badge/RLS_Checked_by-Sharable_Scanner-22d98a?style=flat-square&logo=shield&logoColor=white)](https://scan.sharable.work?utm_source=readme_badge&utm_medium=badge)
+```
+
+[![RLS Checked by Sharable](https://img.shields.io/badge/RLS_Checked_by-Sharable_Scanner-22d98a?style=flat-square&logo=shield&logoColor=white)](https://scan.sharable.work?utm_source=readme_badge&utm_medium=badge)
 
 ---
 

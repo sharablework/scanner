@@ -1,5 +1,5 @@
 name: "Sharable Security Scanner"
-description: "Audit vibe-coded apps (Lovable, Bolt, v0, Replit, Base44 & Supabase) for missing RLS, exposed PostgREST routes & leaked keys with SARIF output."
+description: "Audit Lovable, Bolt, v0, Replit, Base44 & Supabase apps for missing RLS, exposed tables & keys (SARIF + PR scorecard)."
 author: "Sharable (sharable.work)"
 branding:
   icon: "shield"
@@ -11,7 +11,7 @@ inputs:
     required: false
     default: "."
   format:
-    description: "Output format: table | json | sarif | md."
+    description: "Output format: table | json | sarif | md | pr-comment."
     required: false
     default: "sarif"
   out:
@@ -26,15 +26,28 @@ inputs:
     description: "Set to 'true' to skip passive network probes against PostgREST / GoTrue."
     required: false
     default: "true"
-  github-token:
-    description: "Optional GitHub token when scanning remote GitHub repositories."
+  comment-on-pr:
+    description: "Post or update a Security Scorecard comment on pull requests (true | false). Requires pull-requests: write."
     required: false
-    default: ""
+    default: "false"
+  github-token:
+    description: "GitHub token for scanning private repositories and posting PR scorecard comments (defaults to github.token)."
+    required: false
+    default: ${{ github.token }}
 
 outputs:
   report-path:
     description: "Path to the generated report file."
     value: ${{ steps.run-scan.outputs.report-path }}
+  grade:
+    description: "Security grade (A, B, C, D, or F)."
+    value: ${{ steps.run-scan.outputs.grade }}
+  score:
+    description: "Numeric security score (0-100)."
+    value: ${{ steps.run-scan.outputs.score }}
+  findings-count:
+    description: "Total number of findings detected."
+    value: ${{ steps.run-scan.outputs.findings-count }}
 
 runs:
   using: "composite"
@@ -65,7 +78,7 @@ runs:
         SCAN_NO_LIVE: ${{ inputs.no-live-probes }}
         GITHUB_TOKEN: ${{ inputs.github-token }}
       run: |
-        set -euo pipefail
+        set -uo pipefail
         TARGET_ABS="$SCAN_TARGET"
         if [[ ! "$SCAN_TARGET" =~ ^https?:// ]] && [[ -e "$SCAN_TARGET" ]]; then
           TARGET_ABS="$(cd "$(dirname "$SCAN_TARGET")" && pwd)/$(basename "$SCAN_TARGET")"
@@ -74,8 +87,10 @@ runs:
         if [[ "$SCAN_OUT" != /* ]]; then
           OUT_ABS="$(pwd)/$SCAN_OUT"
         fi
+        COMMENT_FILE="${RUNNER_TEMP:-/tmp}/sharable-pr-comment.md"
+        SUMMARY_FILE="${RUNNER_TEMP:-/tmp}/sharable-summary.json"
 
-        ARGS=("$TARGET_ABS" "--format" "$SCAN_FORMAT" "--out" "$OUT_ABS")
+        ARGS=("$TARGET_ABS" "--format" "$SCAN_FORMAT" "--out" "$OUT_ABS" "--pr-comment-out" "$COMMENT_FILE" "--summary-out" "$SUMMARY_FILE")
         if [[ -n "$SCAN_FAIL_ON" ]]; then
           ARGS+=("--fail-on" "$SCAN_FAIL_ON")
         fi
@@ -84,5 +99,70 @@ runs:
         fi
 
         echo "report-path=$OUT_ABS" >> "$GITHUB_OUTPUT"
+        echo "comment-path=$COMMENT_FILE" >> "$GITHUB_OUTPUT"
+
         cd "${{ github.action_path }}"
+        set +e
         pnpm scan "${ARGS[@]}"
+        SCAN_EXIT=$?
+        set -e
+        echo "scan-exit=$SCAN_EXIT" >> "$GITHUB_OUTPUT"
+
+        if [[ -f "$SUMMARY_FILE" ]]; then
+          node -e "
+            const fs = require('node:fs');
+            const s = JSON.parse(fs.readFileSync(process.argv[1], 'utf8'));
+            fs.appendFileSync(process.env.GITHUB_OUTPUT,
+              'grade=' + s.grade + '\n' +
+              'score=' + s.score + '\n' +
+              'findings-count=' + s.total + '\n'
+            );
+          " "$SUMMARY_FILE"
+        fi
+
+        if [[ -f "$COMMENT_FILE" && -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+          cat "$COMMENT_FILE" >> "$GITHUB_STEP_SUMMARY"
+        fi
+
+    - name: Post or update PR Security Scorecard comment
+      if: inputs.comment-on-pr == 'true' && (github.event_name == 'pull_request' || github.event_name == 'pull_request_target')
+      uses: actions/github-script@v7
+      with:
+        github-token: ${{ inputs.github-token }}
+        script: |
+          const fs = require('node:fs');
+          const commentPath = '${{ steps.run-scan.outputs.comment-path }}';
+          if (!fs.existsSync(commentPath)) return;
+          const body = fs.readFileSync(commentPath, 'utf8');
+          const marker = '<!-- sharable-security-scanner -->';
+          const { owner, repo } = context.repo;
+          const issue_number = context.payload.pull_request?.number;
+          if (!issue_number) return;
+
+          const comments = await github.paginate(github.rest.issues.listComments, {
+            owner,
+            repo,
+            issue_number,
+            per_page: 100,
+          });
+          const existing = comments.find((c) => typeof c.body === 'string' && c.body.includes(marker));
+          if (existing) {
+            await github.rest.issues.updateComment({
+              owner,
+              repo,
+              comment_id: existing.id,
+              body,
+            });
+          } else {
+            await github.rest.issues.createComment({
+              owner,
+              repo,
+              issue_number,
+              body,
+            });
+          }
+
+    - name: Enforce fail-on threshold
+      if: steps.run-scan.outputs.scan-exit != '0'
+      shell: bash
+      run: exit "${{ steps.run-scan.outputs.scan-exit }}"

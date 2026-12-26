@@ -3,7 +3,7 @@ export {
 	type MigrationHandoffPayload,
 	verifyMigrationHandoffToken,
 } from './handoff.ts';
-export { formatMarkdown, formatSarif, formatTerminal } from './reporters.ts';
+export { formatMarkdown, formatPrComment, formatSarif, formatTerminal, PR_COMMENT_MARKER } from './reporters.ts';
 export { type LiveProbeOptions, runLiveRules } from './rules/live.ts';
 export { runLiveDbRules } from './rules/live-db.ts';
 export { runStaticRules } from './rules/static.ts';
