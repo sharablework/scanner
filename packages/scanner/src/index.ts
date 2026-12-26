@@ -9,4 +9,15 @@ export { runLiveDbRules } from './rules/live-db.ts';
 export { runStaticRules } from './rules/static.ts';
 export { type ScanOptions, scanAppIR } from './scan.ts';
 export { scoreFindings, sortFindings } from './score.ts';
+export {
+	aggregateStudyResults,
+	anonymizeReport,
+	formatStudyMarkdown,
+	parseTargetList,
+	type StudyAggregate,
+	type StudyItemFailure,
+	type StudyItemResult,
+	type StudyItemSuccess,
+	type StudyRuleStat,
+} from './study.ts';
 export * from './types.ts';
