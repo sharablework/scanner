@@ -1,6 +1,7 @@
 import type { ScanReport } from '@sharable/scanner';
 import { type FormEvent, useEffect, useState } from 'react';
 import { ReportCard } from './ReportCard.tsx';
+import { trackScannerEvent } from './telemetry.ts';
 
 type Mode = 'url' | 'github' | 'zip' | 'lovable';
 
@@ -31,6 +32,12 @@ export function App() {
 		document.documentElement.dataset.theme = theme;
 	}, [theme]);
 
+	useEffect(() => {
+		trackScannerEvent('scanner_page_viewed', {
+			is_permalink: /^\/r\/[^/]+$/.test(window.location.pathname),
+		});
+	}, []);
+
 	// Load permalinked report when visiting `/r/<id>`
 	useEffect(() => {
 		const m = /^\/r\/([^/]+)$/.exec(window.location.pathname);
@@ -46,15 +53,28 @@ export function App() {
 			.finally(() => setLoading(false));
 	}, []);
 
-	const handleResult = (data: ScanResponse) => {
+	const handleResult = (data: ScanResponse, scanMode: Mode | 'demo', isDemo = false) => {
 		setResult(data);
 		window.history.replaceState(null, '', data.sharePath);
+		trackScannerEvent('scanner_scan_completed', {
+			mode: scanMode,
+			source_kind: data.report.sourceKind,
+			platform: data.report.platform,
+			grade: data.report.grade,
+			score: data.report.score,
+			total_findings: data.report.summary.total,
+			critical_count: data.report.summary.critical,
+			high_count: data.report.summary.high,
+			medium_count: data.report.summary.medium,
+			is_demo: isDemo,
+		});
 	};
 
 	const runScan = async (e: FormEvent) => {
 		e.preventDefault();
 		setError(null);
 		setLoading(true);
+		trackScannerEvent('scanner_scan_started', { mode });
 		try {
 			let res: Response;
 			if (mode === 'url') {
@@ -88,22 +108,28 @@ export function App() {
 					message?: string;
 					projects?: { id: string; name: string; previewUrl?: string }[];
 				} & Partial<ScanResponse>;
-				if (!res.ok) throw new Error(json.message ?? 'Lovable scan failed.');
+				if (!res.ok) {
+					trackScannerEvent('scanner_scan_failed', { mode, status: res.status });
+					throw new Error(json.message ?? 'Lovable scan failed.');
+				}
 				if (json.projects && !json.report) {
 					setLovableProjects(json.projects);
 					if (json.projects[0]) setLovableProjectId(json.projects[0].id);
 					return;
 				}
 				if (json.report && json.sharePath && json.handoffUrl) {
-					handleResult(json as ScanResponse);
+					handleResult(json as ScanResponse, mode, false);
 				}
 				return;
 			}
 
 			const json = (await res.json()) as { error?: string; message?: string } & Partial<ScanResponse>;
-			if (!res.ok) throw new Error(json.message ?? `Scan failed (${res.status}).`);
+			if (!res.ok) {
+				trackScannerEvent('scanner_scan_failed', { mode, status: res.status });
+				throw new Error(json.message ?? `Scan failed (${res.status}).`);
+			}
 			if (json.report && json.sharePath && json.handoffUrl) {
-				handleResult(json as ScanResponse);
+				handleResult(json as ScanResponse, mode, false);
 			}
 		} catch (err) {
 			setError(err instanceof Error ? err.message : 'Unexpected scan error.');
@@ -115,11 +141,15 @@ export function App() {
 	const runDemo = async () => {
 		setError(null);
 		setLoading(true);
+		trackScannerEvent('scanner_scan_started', { mode: 'demo' });
 		try {
 			const res = await fetch(`${API_BASE}/api/scan/demo`, { method: 'POST' });
 			const json = (await res.json()) as ScanResponse & { message?: string };
-			if (!res.ok) throw new Error(json.message ?? 'Demo scan failed.');
-			handleResult(json);
+			if (!res.ok) {
+				trackScannerEvent('scanner_scan_failed', { mode: 'demo', status: res.status });
+				throw new Error(json.message ?? 'Demo scan failed.');
+			}
+			handleResult(json, 'demo', true);
 		} catch (err) {
 			setError(err instanceof Error ? err.message : 'Demo scan failed.');
 		} finally {

@@ -2,6 +2,7 @@ import { DEMO_VULNERABLE_PROJECT, FakeLovableServer } from '@sharable/lovable';
 import { verifyMigrationHandoffToken } from '@sharable/scanner';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createScannerApp } from './app.ts';
+import type { ScannerMetricEvent } from './telemetry.ts';
 
 describe('Scanner HTTP API', () => {
 	const fakeLovable = new FakeLovableServer([DEMO_VULNERABLE_PROJECT]);
@@ -73,5 +74,25 @@ describe('Scanner HTTP API', () => {
 		const scanBody = (await scanRes.json()) as { report: { grade: string; metadata: { layersRun: string[] } } };
 		expect(scanBody.report.grade).toBe('F');
 		expect(scanBody.report.metadata.layersRun).toEqual(['live', 'static', 'live-db']);
+	});
+
+	it('emits strictly anonymous aggregate scan metrics with zero target URLs or PII', async () => {
+		const captured: ScannerMetricEvent[] = [];
+		const app = createScannerApp({
+			onMetric: (evt) => captured.push(evt),
+		});
+
+		const res = await app.request('/api/scan/demo', { method: 'POST' });
+		expect(res.status).toBe(200);
+		expect(captured).toHaveLength(1);
+		const props = captured[0].properties;
+		expect(props.site_surface).toBe('scanner_api');
+		expect(props.grade).toBe('F');
+		expect(props.is_demo).toBe(true);
+		expect(props.rule_ids.length).toBeGreaterThan(0);
+
+		const serialized = JSON.stringify(captured[0]);
+		expect(serialized).not.toContain(DEMO_VULNERABLE_PROJECT.previewUrl);
+		expect(serialized).not.toContain(DEMO_VULNERABLE_PROJECT.name);
 	});
 });

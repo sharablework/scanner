@@ -21,7 +21,7 @@ export function formatSarif(report: ScanReport): Record<string, unknown> {
 				tool: {
 					driver: {
 						name: 'Sharable Security Scanner',
-						informationUri: 'https://sharable.work',
+						informationUri: 'https://sharable.work/security?utm_source=scanner_action&utm_medium=sarif',
 						version: '0.1.0',
 						rules: [...rulesMap.values()].map((f) => ({
 							id: f.ruleId,
@@ -68,7 +68,12 @@ export function formatMarkdown(report: ScanReport): string {
 	];
 
 	if (report.findings.length === 0) {
-		lines.push('No security issues were detected across the inspected surfaces.');
+		lines.push(
+			'No security issues were detected across the inspected surfaces.',
+			'',
+			'---',
+			'*Scanned with [Sharable Security Scanner](https://sharable.work/security?utm_source=scanner_cli&utm_medium=markdown) (Apache-2.0).*',
+		);
 		return lines.join('\n');
 	}
 
@@ -84,6 +89,11 @@ export function formatMarkdown(report: ScanReport): string {
 		lines.push(`- **Eliminated in Sharable:** ${f.sharableMitigation}`);
 		lines.push('');
 	}
+
+	lines.push(
+		'---',
+		'*Scanned with [Sharable Security Scanner](https://sharable.work/security?utm_source=scanner_cli&utm_medium=markdown) (Apache-2.0).*',
+	);
 
 	return lines.join('\n');
 }
@@ -115,5 +125,8 @@ export function formatTerminal(report: ScanReport): string {
 		out.push(`       Fix:      ${f.remediation}`);
 		out.push('');
 	}
+	out.push(
+		'Lock down & share safely in Sharable: https://sharable.work/security?utm_source=scanner_cli&utm_medium=terminal',
+	);
 	return out.join('\n');
 }
