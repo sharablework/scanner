@@ -165,8 +165,8 @@ settings:
 catalogs:
   default:
     '@hono/node-server':
-      specifier: ^1.19.0
-      version: 1.19.19
+      specifier: ^2.1.6
+      version: 2.1.12
     '@modelcontextprotocol/sdk':
       specifier: ^1.32.2
       version: 1.32.2
@@ -222,7 +222,7 @@ importers:
     dependencies:
       '@hono/node-server':
         specifier: 'catalog:'
-        version: 1.19.19(hono@4.13.27)
+        version: 2.1.12(hono@4.13.27)
       '@sharable/app-ir':
         specifier: workspace:*
         version: link:../../packages/app-ir
@@ -625,12 +625,6 @@ packages:
     engines: {node: '>=18'}
     cpu: [x64]
     os: [win32]
-
-  '@hono/node-server@1.19.19':
-    resolution: {integrity: sha512-Fy9R7PACOzHU9LDpfnuzVyuVYevKQRcEG2mZhmfc+DRdmayEd3RVfa2XOt2IgGcPNgA77Yk63KBszepcMFK5Ng==}
-    engines: {node: '>=18.14.1'}
-    peerDependencies:
-      hono: ^4
 
   '@hono/node-server@2.1.12':
     resolution: {integrity: sha512-OgjlUO5pFUPNRYfymDdtefyUZyzD8cEf5PspbyL/zypoJpQnJVpkllrVA52JUhIM4te4f7atommq9hqij4MqHQ==}
@@ -1931,10 +1925,6 @@ snapshots:
 
   '@esbuild/win32-x64@0.28.2':
     optional: true
-
-  '@hono/node-server@1.19.19(hono@4.13.27)':
-    dependencies:
-      hono: 4.13.27
 
   '@hono/node-server@2.1.12(hono@4.13.27)':
     dependencies:
