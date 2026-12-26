@@ -8,7 +8,14 @@ import {
 	LovableMcpClient,
 	loginLovableLocalhost,
 } from '@sharable/lovable';
-import { formatMarkdown, formatSarif, formatTerminal, type Severity, scanAppIR } from '@sharable/scanner';
+import {
+	formatMarkdown,
+	formatPrComment,
+	formatSarif,
+	formatTerminal,
+	type Severity,
+	scanAppIR,
+} from '@sharable/scanner';
 
 const USAGE = `
 Sharable Security Scanner — audit vibe-coded apps (Lovable, Bolt, v0, Replit, Supabase)
@@ -19,8 +26,10 @@ Usage:
 
 Options:
   --lovable [id]          Connect to Lovable MCP (uses LOVABLE_API_KEY, or automatic localhost OAuth on all plans)
-  --format <fmt>          Output format: table (default) | json | sarif | md
+  --format <fmt>          Output format: table (default) | json | sarif | md | pr-comment
   --out <path>            Write formatted report to a file
+  --pr-comment-out <path> Also write a Pull Request Security Scorecard Markdown comment to a file
+  --summary-out <path>    Also write a compact JSON summary (grade, score, severity counts) to a file
   --fail-on <severity>    Exit with code 1 if findings >= critical | high | medium | low
   --no-live-probes        Skip passive PostgREST / GoTrue network probes
   --help                  Show this help message
@@ -49,8 +58,10 @@ async function main() {
 	let target: string | undefined;
 	let useLovable = false;
 	let lovableProjectId: string | undefined;
-	let format: 'table' | 'json' | 'sarif' | 'md' = 'table';
+	let format: 'table' | 'json' | 'sarif' | 'md' | 'pr-comment' = 'table';
 	let outPath: string | undefined;
+	let prCommentOutPath: string | undefined;
+	let summaryOutPath: string | undefined;
 	let failOn: Severity | undefined;
 	let enableLiveProbes = true;
 
@@ -65,10 +76,14 @@ async function main() {
 			}
 		} else if (a === '--format') {
 			const val = args[++i];
-			if (val === 'table' || val === 'json' || val === 'sarif' || val === 'md') format = val;
-			else throw new Error(`Unsupported --format '${val}'. Use table, json, sarif, or md.`);
+			if (val === 'table' || val === 'json' || val === 'sarif' || val === 'md' || val === 'pr-comment') format = val;
+			else throw new Error(`Unsupported --format '${val}'. Use table, json, sarif, md, or pr-comment.`);
 		} else if (a === '--out') {
 			outPath = args[++i];
+		} else if (a === '--pr-comment-out') {
+			prCommentOutPath = args[++i];
+		} else if (a === '--summary-out') {
+			summaryOutPath = args[++i];
 		} else if (a === '--fail-on') {
 			const val = args[++i] as Severity;
 			if (!(val in SEV_RANK)) throw new Error(`Unsupported --fail-on '${val}'.`);
@@ -142,6 +157,7 @@ async function main() {
 	if (format === 'json') output = JSON.stringify(report, null, 2);
 	else if (format === 'sarif') output = JSON.stringify(formatSarif(report), null, 2);
 	else if (format === 'md') output = formatMarkdown(report);
+	else if (format === 'pr-comment') output = formatPrComment(report);
 	else output = formatTerminal(report);
 
 	if (outPath) {
@@ -149,6 +165,23 @@ async function main() {
 		console.error(`Wrote ${format} report to ${outPath} (Grade ${report.grade}, ${report.score}/100).`);
 	} else {
 		console.log(output);
+	}
+
+	if (prCommentOutPath) {
+		await writeFile(prCommentOutPath, formatPrComment(report), 'utf8');
+	}
+
+	if (summaryOutPath) {
+		await writeFile(
+			summaryOutPath,
+			JSON.stringify({
+				grade: report.grade,
+				score: report.score,
+				platform: report.platform,
+				...report.summary,
+			}),
+			'utf8',
+		);
 	}
 
 	if (failOn) {

@@ -1,4 +1,14 @@
-import type { Finding, ScanReport, Severity } from './types.ts';
+import type { Finding, Grade, ScanReport, Severity } from './types.ts';
+
+export const PR_COMMENT_MARKER = '<!-- sharable-security-scanner -->';
+
+const GRADE_BADGE_COLOR: Record<Grade, string> = {
+	A: '22d98a',
+	B: '2ccdf5',
+	C: 'ffc45e',
+	D: 'e67e22',
+	F: 'e03760',
+};
 
 function sarifLevel(sev: Severity): 'error' | 'warning' | 'note' {
 	if (sev === 'critical' || sev === 'high') return 'error';
@@ -129,4 +139,71 @@ export function formatTerminal(report: ScanReport): string {
 		'Lock down & share safely in Sharable: https://sharable.work/security?utm_source=scanner_cli&utm_medium=terminal',
 	);
 	return out.join('\n');
+}
+
+/**
+ * Compact, high-signal Pull Request Security Scorecard comment.
+ * Includes a stable hidden marker so CI updates one comment in place instead of spamming PRs.
+ */
+export function formatPrComment(report: ScanReport, opts: { maxInlineFindings?: number } = {}): string {
+	const maxInline = opts.maxInlineFindings ?? 10;
+	const badgeColor = GRADE_BADGE_COLOR[report.grade];
+	const gradeBadge = `![Security Grade: ${report.grade}](https://img.shields.io/badge/Security_Grade-${report.grade}_(${report.score}%2F100)-${badgeColor}?style=for-the-badge)`;
+	const lines: string[] = [
+		PR_COMMENT_MARKER,
+		`### Sharable Security Scorecard`,
+		'',
+		`${gradeBadge}`,
+		'',
+		`> **${report.summary.headline}**`,
+		'',
+		'| Critical | High | Medium | Low | Info | Platform |',
+		'| :---: | :---: | :---: | :---: | :---: | :--- |',
+		`| **${report.summary.critical}** | **${report.summary.high}** | ${report.summary.medium} | ${report.summary.low} | ${report.summary.info} | \`${report.platform}\` |`,
+		'',
+	];
+
+	if (report.findings.length === 0) {
+		lines.push(
+			'No security issues were detected across the inspected surfaces.',
+			'',
+			'---',
+			'<sub>Scanned with <a href="https://scan.sharable.work?utm_source=scanner_action&utm_medium=pr_comment">Sharable Security Scanner</a> (Apache-2.0) · <a href="https://sharable.work/security?utm_source=scanner_action&utm_medium=pr_comment">Eliminate this class of bug by design</a></sub>',
+		);
+		return lines.join('\n');
+	}
+
+	const shown = report.findings.slice(0, maxInline);
+	lines.push('<details open>', `<summary><strong>Findings (${report.findings.length})</strong></summary>`, '');
+	lines.push('| Severity | Rule | Finding | Location |');
+	lines.push('| :--- | :--- | :--- | :--- |');
+	for (const f of shown) {
+		const loc = f.evidence.file
+			? `\`${f.evidence.file}${f.evidence.line ? `:${f.evidence.line}` : ''}\``
+			: f.evidence.table
+				? `\`table:${f.evidence.table}\``
+				: f.evidence.url
+					? `\`${f.evidence.url}\``
+					: '-';
+		const safeTitle = f.title.replace(/\|/g, '\\|');
+		lines.push(`| **${f.severity.toUpperCase()}** | \`${f.ruleId}\` | ${safeTitle} | ${loc} |`);
+	}
+	if (report.findings.length > shown.length) {
+		lines.push('', `*...and ${report.findings.length - shown.length} additional finding(s) in the full SARIF report.*`);
+	}
+	lines.push('', '</details>', '');
+
+	lines.push('<details>', '<summary>How to fix these findings</summary>', '');
+	for (const f of shown) {
+		lines.push(`- **\`${f.ruleId}\` (${f.severity.toUpperCase()}):** ${f.remediation}`);
+		lines.push(`  - *In Sharable:* ${f.sharableMitigation}`);
+	}
+	lines.push('', '</details>', '');
+
+	lines.push(
+		'---',
+		'<sub>Scanned with <a href="https://scan.sharable.work?utm_source=scanner_action&utm_medium=pr_comment">Sharable Security Scanner</a> (Apache-2.0) · <a href="https://sharable.work/security?utm_source=scanner_action&utm_medium=pr_comment">Eliminate this class of bug by design</a></sub>',
+	);
+
+	return lines.join('\n');
 }
