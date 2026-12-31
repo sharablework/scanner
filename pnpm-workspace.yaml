@@ -9,7 +9,7 @@ allowBuilds:
   esbuild: true
 
 catalog:
-  "@hono/node-server": "^1.19.0"
+  "@hono/node-server": "^2.1.6"
   "@modelcontextprotocol/sdk": "^1.32.2"
   "@types/react": "19.2.17"
   "@types/react-dom": "19.2.3"
