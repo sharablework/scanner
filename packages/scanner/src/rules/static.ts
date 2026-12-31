@@ -50,7 +50,7 @@ export function runStaticRules(ir: AppIR): Finding[] {
 				},
 				remediation: `Add \`ALTER TABLE public."${table.name}" ENABLE ROW LEVEL SECURITY;\` and explicit per-operation policies scoped to \`auth.uid()\`.`,
 				sharableMitigation:
-					'Sharable connects to Supabase server-side through One Data Plane and enforces Record Type permissions on every read and write, letting you lock down direct `anon` table access completely.',
+					'Keep your frontend and Supabase data in place: put Sharable’s governed backend in front of Supabase to enforce row/field permissions and PII masking, and lock down direct `anon` table access completely.',
 			});
 		}
 	}
@@ -90,7 +90,7 @@ export function runStaticRules(ir: AppIR): Finding[] {
 				remediation:
 					'Replace `true` with an explicit ownership or tenant check such as `auth.uid() = user_id` and restrict `TO authenticated`.',
 				sharableMitigation:
-					'Sharable replaces fragile hand-written SQL policies with readable Record Type scopes and App Roles enforced consistently across UI, REST API, and MCP.',
+					'Keep your frontend and delete fragile hand-written RLS SQL: offload access control to Sharable’s governed backend roles and scopes enforced across your app, REST API, Slack unfurls, and MCP.',
 			});
 		}
 
@@ -111,7 +111,7 @@ export function runStaticRules(ir: AppIR): Finding[] {
 				remediation:
 					'Add an explicit `WITH CHECK (...)` expression mirroring ownership and immutable column invariants.',
 				sharableMitigation:
-					'Sharable Record Types declare per-operation editable fields and CEL validation rules centrally, preventing unauthorized column tampering.',
+					'Offload write validation and editable-field policies to Sharable’s governed backend so unauthorized column tampering is blocked server-side without rewriting your frontend.',
 			});
 		}
 	}
@@ -135,7 +135,7 @@ export function runStaticRules(ir: AppIR): Finding[] {
 				evidence: { file: fn.sourceFile, line: fn.line },
 				remediation: `Add \`SET search_path = public, pg_temp\` to \`CREATE FUNCTION ${fn.schema}.${fn.name}\`.`,
 				sharableMitigation:
-					'Sharable executes custom server logic in sandboxed TypeScript Functions that talk to data exclusively through the governed Data Plane.',
+					'Keep your frontend and offload custom server logic to Sharable’s sandboxed backend Functions that talk to data exclusively through the governed Data Plane.',
 			});
 		}
 		if (!fn.usesAuthUid) {
@@ -154,7 +154,7 @@ export function runStaticRules(ir: AppIR): Finding[] {
 				evidence: { file: fn.sourceFile, line: fn.line },
 				remediation: 'Verify `auth.uid()` and caller permissions inside the function, or switch to `SECURITY INVOKER`.',
 				sharableMitigation:
-					'Sharable Functions always execute with an explicit authenticated principal and declared data capabilities shown in the Transparency Report.',
+					'Offload privileged database RPCs to Sharable’s governed backend Functions, which always run with an explicit authenticated principal and declared data capabilities.',
 			});
 		}
 	}
@@ -177,7 +177,7 @@ export function runStaticRules(ir: AppIR): Finding[] {
 				evidence: { file: view.sourceFile, line: view.line, table: view.name },
 				remediation: `Alter the view with \`ALTER VIEW public."${view.name}" SET (security_invoker = true);\`.`,
 				sharableMitigation:
-					'Sharable Queries and Record Types enforce field visibility, masking, and row scopes automatically on every derived view and dashboard.',
+					'Keep your frontend views and offload data queries to Sharable’s governed backend so field visibility, PII masking, and row scopes apply automatically on every derived view—or rebuild on blocks.',
 			});
 		}
 	}
@@ -200,7 +200,7 @@ export function runStaticRules(ir: AppIR): Finding[] {
 			evidence: { file: bucket.sourceFile, snippet: `bucket=${bucket.id} public=true` },
 			remediation: 'Set `public = false` on private buckets and serve files using short-lived signed URLs.',
 			sharableMitigation:
-				'Sharable stores attachments in private content-addressed blobs and issues short-lived authorized links per user.',
+				'Offload file uploads to Sharable’s governed backend to store attachments in private content-addressed blobs and issue short-lived authorized links per user.',
 		});
 	}
 
@@ -230,7 +230,7 @@ export function runStaticRules(ir: AppIR): Finding[] {
 				remediation:
 					'Set `verify_jwt = true` in `supabase/config.toml`, or validate `supabase.auth.getUser()` / a cryptographic webhook signature before doing work.',
 				sharableMitigation:
-					'Sharable Functions declare their trigger & authentication requirements in metadata and cannot accidentally expose unauthenticated admin endpoints.',
+					'Keep your frontend and offload backend routes to Sharable’s governed Functions, which declare trigger & auth requirements in metadata so admin endpoints cannot be exposed unauthenticated.',
 			});
 		} else if (fn.usesServiceRole && !fn.verifiesAuthManually) {
 			findings.push({
@@ -249,7 +249,7 @@ export function runStaticRules(ir: AppIR): Finding[] {
 				remediation:
 					'Verify caller identity with `supabase.auth.getUser()` and check role/ownership before running privileged operations.',
 				sharableMitigation:
-					'Customer code in Sharable never holds a `service_role` bypass key—every query passes through the Data Plane under the caller’s role.',
+					'Keep your frontend while deleting `service_role` bypass code: every query through Sharable’s governed backend runs under the authenticated caller’s role.',
 			});
 		}
 
@@ -269,7 +269,7 @@ export function runStaticRules(ir: AppIR): Finding[] {
 				evidence: { file: fn.sourceFile },
 				remediation: 'Require authenticated sessions, enforce per-user rate limits, and cap `max_tokens` server-side.',
 				sharableMitigation:
-					'Sharable exposes apps safely to AI assistants via authenticated App MCP with write confirmation proposals and untrusted-content guards.',
+					'Offload AI endpoints and tool access to Sharable’s authenticated App MCP with rate limits, write confirmation proposals, and untrusted-content guards.',
 			});
 		}
 	}
@@ -300,7 +300,7 @@ export function runStaticRules(ir: AppIR): Finding[] {
 					remediation:
 						'Add `.env*` to `.gitignore`, remove it from Git history, and rotate every key that appeared inside it.',
 					sharableMitigation:
-						'Sharable separates definitions from environment secrets—secrets live encrypted in KMS and are never exported in app packages or GitHub sync.',
+						'Keep secrets out of your frontend repo altogether: offload API credentials to Sharable’s KMS-encrypted governed backend where they are never committed or shipped to browsers.',
 				});
 			}
 		}
@@ -327,7 +327,7 @@ export function runStaticRules(ir: AppIR): Finding[] {
 					remediation:
 						'Enforce admin/role permissions strictly in Postgres RLS policies and server-side Edge Functions.',
 					sharableMitigation:
-						'Sharable evaluates App Roles and Record Type permissions strictly on the server for every UI, API, and MCP request.',
+						'Keep your frontend UI and delete fragile client-side role checks: offload App Roles, SSO, and record permissions to Sharable’s governed backend across UI, REST API, and MCP.',
 				});
 			}
 
@@ -351,7 +351,7 @@ export function runStaticRules(ir: AppIR): Finding[] {
 					remediation:
 						'Remove hardcoded passwords from frontend code and authenticate users via proper server-side sessions.',
 					sharableMitigation:
-						'Sharable provides built-in passwordless magic link, email OTP, password, and enterprise SSO/SCIM authentication out of the box.',
+						'Keep your frontend and delete hardcoded login gates: offload auth to Sharable’s governed backend for passwordless magic links, OTP, and enterprise SSO/SCIM out of the box.',
 				});
 			}
 		}
@@ -376,7 +376,7 @@ export function runStaticRules(ir: AppIR): Finding[] {
 					remediation:
 						'Verify the provider’s HMAC signature header (such as `stripe.webhooks.constructEvent`) before processing events.',
 					sharableMitigation:
-						'Sharable web endpoints declare webhook verification secrets cleanly and record every execution in audit trails.',
+						'Offload webhook handlers to Sharable’s governed backend endpoints with declared verification secrets and automatic execution audit trails.',
 				});
 			}
 		}

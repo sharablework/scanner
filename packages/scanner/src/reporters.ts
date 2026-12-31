@@ -82,7 +82,7 @@ export function formatMarkdown(report: ScanReport): string {
 			'No security issues were detected across the inspected surfaces.',
 			'',
 			'---',
-			'*Scanned with [Sharable Security Scanner](https://sharable.work/security?utm_source=scanner_cli&utm_medium=markdown) (Apache-2.0).*',
+			'*Scanned with [Sharable Security Scanner](https://sharable.work/security?utm_source=scanner_cli&utm_medium=markdown) (Apache-2.0) — keep your frontend, offload RLS/auth/secrets to a governed backend, or rebuild on blocks.*',
 		);
 		return lines.join('\n');
 	}
@@ -96,13 +96,13 @@ export function formatMarkdown(report: ScanReport): string {
 		if (loc) lines.push(`- **Where:** \`${loc}\``);
 		lines.push(`- **Impact:** ${f.plainEnglishImpact}`);
 		lines.push(`- **Fix in place:** ${f.remediation}`);
-		lines.push(`- **Eliminated in Sharable:** ${f.sharableMitigation}`);
+		lines.push(`- **With Sharable:** ${f.sharableMitigation}`);
 		lines.push('');
 	}
 
 	lines.push(
 		'---',
-		'*Scanned with [Sharable Security Scanner](https://sharable.work/security?utm_source=scanner_cli&utm_medium=markdown) (Apache-2.0).*',
+		'*Keep your frontend and offload RLS, auth, secrets & PII to a governed backend — or rebuild on zero-code blocks — with [Sharable](https://sharable.work/security?utm_source=scanner_cli&utm_medium=markdown) (Apache-2.0 scanner).*',
 	);
 
 	return lines.join('\n');
@@ -136,7 +136,7 @@ export function formatTerminal(report: ScanReport): string {
 		out.push('');
 	}
 	out.push(
-		'Lock down & share safely in Sharable: https://sharable.work/security?utm_source=scanner_cli&utm_medium=terminal',
+		'Keep your frontend, offload RLS/auth/secrets to a governed backend — or rebuild on blocks: https://sharable.work/security?utm_source=scanner_cli&utm_medium=terminal',
 	);
 	return out.join('\n');
 }
@@ -168,7 +168,7 @@ export function formatPrComment(report: ScanReport, opts: { maxInlineFindings?: 
 			'No security issues were detected across the inspected surfaces.',
 			'',
 			'---',
-			'<sub>Scanned with <a href="https://scan.sharable.work?utm_source=scanner_action&utm_medium=pr_comment">Sharable Security Scanner</a> (Apache-2.0) · <a href="https://sharable.work/security?utm_source=scanner_action&utm_medium=pr_comment">Eliminate this class of bug by design</a></sub>',
+			'<sub>Scanned with <a href="https://scan.sharable.work?utm_source=scanner_action&utm_medium=pr_comment">Sharable Security Scanner</a> (Apache-2.0) · <a href="https://sharable.work/security?utm_source=scanner_action&utm_medium=pr_comment">Keep your frontend, offload RLS/auth/secrets to a governed backend — or rebuild on blocks</a></sub>',
 		);
 		return lines.join('\n');
 	}
@@ -196,13 +196,13 @@ export function formatPrComment(report: ScanReport, opts: { maxInlineFindings?: 
 	lines.push('<details>', '<summary>How to fix these findings</summary>', '');
 	for (const f of shown) {
 		lines.push(`- **\`${f.ruleId}\` (${f.severity.toUpperCase()}):** ${f.remediation}`);
-		lines.push(`  - *In Sharable:* ${f.sharableMitigation}`);
+		lines.push(`  - *With Sharable:* ${f.sharableMitigation}`);
 	}
 	lines.push('', '</details>', '');
 
 	lines.push(
 		'---',
-		'<sub>Scanned with <a href="https://scan.sharable.work?utm_source=scanner_action&utm_medium=pr_comment">Sharable Security Scanner</a> (Apache-2.0) · <a href="https://sharable.work/security?utm_source=scanner_action&utm_medium=pr_comment">Eliminate this class of bug by design</a></sub>',
+		'<sub>Scanned with <a href="https://scan.sharable.work?utm_source=scanner_action&utm_medium=pr_comment">Sharable Security Scanner</a> (Apache-2.0) · <a href="https://sharable.work/security?utm_source=scanner_action&utm_medium=pr_comment">Keep your frontend, offload RLS/auth/secrets to a governed backend — or rebuild on blocks</a></sub>',
 	);
 
 	return lines.join('\n');

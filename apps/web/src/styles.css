@@ -549,27 +549,105 @@ pre {
 
 .migrate-cta {
 	margin-top: 2rem;
-	padding: 1.65rem;
+	padding: 1.5rem;
 	border-radius: 20px;
 	background: var(--plum);
 	color: #faf7f5;
+}
+
+.migrate-cta-grid {
+	display: grid;
+	grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+	gap: 1.15rem;
+	align-items: stretch;
+}
+
+@media (max-width: 720px) {
+	.migrate-cta-grid {
+		grid-template-columns: 1fr;
+	}
+}
+
+.cta-path {
 	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 1.25rem;
-	flex-wrap: wrap;
+	flex-direction: column;
+	gap: 0.6rem;
+	padding: 1.25rem;
+	border-radius: 16px;
+}
+
+.cta-path-primary {
+	background: rgb(255 255 255 / 0.08);
+	border: 1px solid rgb(255 255 255 / 0.18);
+}
+
+.cta-path-secondary {
+	background: rgb(0 0 0 / 0.18);
+	border: 1px solid rgb(255 255 255 / 0.1);
+}
+
+.cta-badge {
+	align-self: flex-start;
+	font-size: 0.72rem;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	padding: 0.2rem 0.6rem;
+	border-radius: 999px;
+	background: rgb(44 181 115 / 0.22);
+	color: #8df0be;
+	border: 1px solid rgb(44 181 115 / 0.45);
+}
+
+.cta-badge-muted {
+	background: rgb(255 255 255 / 0.1);
+	color: #e4d8ea;
+	border-color: rgb(255 255 255 / 0.2);
 }
 
 .migrate-cta h2 {
-	margin: 0 0 0.3rem;
-	font-size: 1.25rem;
+	margin: 0;
+	font-size: 1.22rem;
+	line-height: 1.25;
+}
+
+.migrate-cta h3 {
+	margin: 0;
+	font-size: 1.05rem;
+	line-height: 1.3;
 }
 
 .migrate-cta p {
 	margin: 0;
 	color: #d8c8de;
-	max-width: 560px;
-	font-size: 0.93rem;
+	font-size: 0.9rem;
+	line-height: 1.5;
+}
+
+.cta-actions {
+	margin-top: auto;
+	padding-top: 0.5rem;
+}
+
+.btn-cta-outline {
+	background: transparent;
+	color: #faf7f5;
+	border: 1px solid rgb(255 255 255 / 0.35);
+	border-radius: 12px;
+	padding: 0.72rem 1.2rem;
+	font-size: 0.9rem;
+	font-weight: 600;
+	cursor: pointer;
+	text-decoration: none;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.4rem;
+}
+
+.btn-cta-outline:hover {
+	background: rgb(255 255 255 / 0.12);
+	border-color: rgb(255 255 255 / 0.55);
 }
 
 .footer {

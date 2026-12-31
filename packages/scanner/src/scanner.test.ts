@@ -1,7 +1,12 @@
 import { buildAppIRFromFiles, ingestUrl } from '@sharable/app-ir';
 import { DEMO_VULNERABLE_PROJECT, FakeLovableServer, ingestLovableProject, LovableMcpClient } from '@sharable/lovable';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createMigrationHandoffToken, verifyMigrationHandoffToken } from './handoff.ts';
+import {
+	buildMigrationHandoffUrl,
+	createMigrationHandoffToken,
+	verifyMigrationHandoffToken,
+	withHandoffMode,
+} from './handoff.ts';
 import { formatMarkdown, formatSarif, formatTerminal } from './reporters.ts';
 import { scanAppIR } from './scan.ts';
 
@@ -110,15 +115,39 @@ describe('Layer 2 & 3: Static + Live DB drift scan via FakeLovableServer', () =>
 			// Verify SARIF, Markdown, Terminal outputs
 			const sarif = formatSarif(report);
 			expect(sarif.version).toBe('2.1.0');
-			expect(formatMarkdown(report)).toContain('Eliminated in Sharable');
+			expect(formatMarkdown(report)).toContain('With Sharable:');
 			expect(formatTerminal(report)).toContain('Grade: F');
 
-			// Verify signed Migration Handoff token round-trip & tamper detection
+			// Verify signed Migration Handoff token round-trip, backward compatibility, dual-mode URLs & tamper detection
 			const token = createMigrationHandoffToken(ir, report, 'test-hmac-secret');
 			const verified = verifyMigrationHandoffToken(token, 'test-hmac-secret');
+			expect(verified?.version).toBe(1);
+			expect(verified?.recommendedMode).toBeUndefined();
 			expect(verified?.scanId).toBe(report.id);
 			expect(verified?.tables.map((t) => t.name)).toContain('customers');
 			expect(verifyMigrationHandoffToken(token, 'wrong-secret')).toBeNull();
+
+			const backendToken = createMigrationHandoffToken(ir, report, 'test-hmac-secret', {
+				ttlSeconds: 1800,
+				recommendedMode: 'backend',
+			});
+			const verifiedBackend = verifyMigrationHandoffToken(backendToken, 'test-hmac-secret');
+			expect(verifiedBackend?.version).toBe(1);
+			expect(verifiedBackend?.recommendedMode).toBe('backend');
+
+			const blocksToken = createMigrationHandoffToken(ir, report, 'test-hmac-secret', {
+				recommendedMode: 'blocks',
+			});
+			expect(verifyMigrationHandoffToken(blocksToken, 'test-hmac-secret')?.recommendedMode).toBe('blocks');
+
+			const baseUrl = buildMigrationHandoffUrl('https://app.sharable.work/', backendToken);
+			expect(new URL(baseUrl).searchParams.get('mode')).toBeNull();
+			const backendUrl = buildMigrationHandoffUrl('https://app.sharable.work', backendToken, 'backend');
+			expect(new URL(backendUrl).searchParams.get('mode')).toBe('backend');
+			expect(new URL(backendUrl).searchParams.get('handoff')).toBe(backendToken);
+			const blocksUrl = withHandoffMode(backendUrl, 'blocks');
+			expect(new URL(blocksUrl).searchParams.get('mode')).toBe('blocks');
+			expect(new URL(blocksUrl).searchParams.get('handoff')).toBe(backendToken);
 		} finally {
 			await mcp.close();
 		}
