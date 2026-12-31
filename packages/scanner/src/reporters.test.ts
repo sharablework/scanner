@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatPrComment, PR_COMMENT_MARKER } from './reporters.ts';
+import { formatMarkdown, formatPrComment, formatTerminal, PR_COMMENT_MARKER } from './reporters.ts';
 import type { ScanReport } from './types.ts';
 
 function sampleReport(overrides: Partial<ScanReport> = {}): ScanReport {
@@ -69,6 +69,17 @@ describe('formatPrComment', () => {
 		expect(md).toContain('`src/pages/Admin.tsx:42`');
 		expect(md).toContain('How to fix these findings');
 		expect(md).toContain('https://scan.sharable.work?utm_source=scanner_action&utm_medium=pr_comment');
+		expect(md).toContain('Keep your frontend, offload RLS/auth/secrets to a governed backend — or rebuild on blocks');
+	});
+
+	it('speaks as a symbiotic ally in Markdown and terminal summaries', () => {
+		const md = formatMarkdown(sampleReport());
+		expect(md).toContain('**With Sharable:**');
+		expect(md).toContain('Keep your frontend and offload RLS, auth, secrets & PII to a governed backend');
+		expect(md).toContain('or rebuild on zero-code blocks');
+
+		const term = formatTerminal(sampleReport());
+		expect(term).toContain('Keep your frontend, offload RLS/auth/secrets to a governed backend — or rebuild on blocks');
 	});
 
 	it('renders a clean passing scorecard when zero findings exist', () => {

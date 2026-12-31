@@ -10,6 +10,8 @@
 	"scripts": {
 		"dev": "pnpm --filter @sharable/scanner-api dev",
 		"dev:web": "pnpm --filter @sharable/scanner-web dev",
+		"build": "pnpm build:cli && pnpm build:web",
+		"build:cli": "pnpm --filter @sharablework/scanner build",
 		"build:web": "pnpm --filter @sharable/scanner-web build",
 		"typecheck": "tsc --noEmit -p tsconfig.json",
 		"lint": "biome check packages apps",

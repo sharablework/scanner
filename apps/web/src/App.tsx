@@ -312,7 +312,7 @@ export function App() {
 												<strong>On Lovable Free or Pro?</strong> Run the CLI locally to sign in via Lovable MCP
 												localhost OAuth (full source code + live RLS introspection, no API key needed):
 											</div>
-											<code>npx @sharable/scanner --lovable</code>
+											<code>npx @sharablework/scanner --lovable</code>
 										</div>
 									</div>
 								)}
@@ -345,7 +345,7 @@ export function App() {
 				<a href="https://sharable.work" target="_blank" rel="noreferrer">
 					Sharable
 				</a>{' '}
-				· Reusable building blocks and policy-based sharing on top of your enterprise data.
+				· The enterprise layer for AI-built apps — keep your frontend or rebuild on governed blocks.
 			</footer>
 		</>
 	);

@@ -51,7 +51,7 @@ export function runLiveDbRules(ir: AppIR): Finding[] {
 				},
 				remediation: `Run \`ALTER TABLE public."${table.name}" ENABLE ROW LEVEL SECURITY;\` immediately and add strict policies.`,
 				sharableMitigation:
-					'Porting this app into Sharable with our in-place Supabase connector lets you revoke direct `anon` PostgREST access across every live table with one generated lockdown SQL script.',
+					'Keep your frontend and Supabase data in place: connect Sharable’s governed backend and revoke direct `anon` PostgREST access across every live table with one generated lockdown SQL script.',
 			});
 		}
 
@@ -70,7 +70,7 @@ export function runLiveDbRules(ir: AppIR): Finding[] {
 				evidence: { table: table.name, details: { rlsEnabled: table.rlsEnabled } },
 				remediation: 'Capture this table’s DDL and RLS policies in `supabase/migrations/` or drop it if unused.',
 				sharableMitigation:
-					'Sharable’s open package format and Transparency Report keep every table, field classification, and policy versioned in one source of truth.',
+					'Connect your live Supabase database to Sharable’s governed backend to keep every table, PII field classification, and access policy tracked in one Transparency Report—or rebuild on blocks.',
 			});
 		}
 	}
@@ -98,7 +98,7 @@ export function runLiveDbRules(ir: AppIR): Finding[] {
 				},
 				remediation: `Drop and recreate policy \`${pol.name}\` with a proper \`auth.uid()\` ownership check.`,
 				sharableMitigation:
-					'Sharable enforces Record Type scopes and App Roles server-side—eliminating manual `pg_policies` drift.',
+					'Keep your frontend and offload access control to Sharable’s governed backend roles and Record Type scopes—eliminating manual `pg_policies` drift.',
 			});
 		}
 	}
@@ -119,7 +119,8 @@ export function runLiveDbRules(ir: AppIR): Finding[] {
 				'Verified directly in `storage.buckets`: objects in this bucket can be fetched without signing in.',
 			evidence: { snippet: `storage.buckets id=${b.id} public=true` },
 			remediation: 'Switch the bucket to private unless it holds intentionally public marketing assets.',
-			sharableMitigation: 'Sharable serves uploaded files through authenticated, short-lived presigned blob URLs.',
+			sharableMitigation:
+				'Offload file delivery to Sharable’s governed backend to serve uploaded files through authenticated, short-lived presigned blob URLs.',
 		});
 	}
 

@@ -18,11 +18,12 @@ import {
 } from '@sharable/scanner';
 
 const USAGE = `
-Sharable Security Scanner — audit vibe-coded apps (Lovable, Bolt, v0, Replit, Supabase)
+Sharable Security Scanner — audit vibe-coded apps (Lovable, Bolt, v0, Replit & Supabase)
 
 Usage:
-  sharable-scan <url | directory | zip | owner/repo> [options]
-  sharable-scan --lovable [project-id] [options]
+  npx @sharablework/scanner <url | directory | zip | owner/repo> [options]
+  npx @sharablework/scanner --lovable [project-id] [options]
+  sharable-scan <target> [options]
 
 Options:
   --lovable [id]          Connect to Lovable MCP (uses LOVABLE_API_KEY, or automatic localhost OAuth on all plans)
@@ -123,7 +124,7 @@ async function main() {
 				for (const p of projects) {
 					console.log(`  ${p.id}  ${p.name}${p.previewUrl ? `  (${p.previewUrl})` : ''}`);
 				}
-				console.log('\nRe-run with: sharable-scan --lovable <project-id>');
+				console.log('\nRe-run with: npx @sharablework/scanner --lovable <project-id>');
 				return;
 			}
 			ir = await ingestLovableProject(mcp, lovableProjectId);

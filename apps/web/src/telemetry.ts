@@ -1,3 +1,5 @@
+import type { HandoffMode, ScanReport } from '@sharable/scanner';
+
 /**
  * Lightweight, zero-dependency PostHog + `.sharable.work` attribution helper for the Scanner Web UI.
  *
@@ -122,14 +124,34 @@ export function trackScannerEvent(event: string, extra: Record<string, unknown> 
 }
 
 /**
- * Append preserved `.sharable.work` UTMs & `sh_ch` to `app.sharable.work/migrate?handoff=...`
- * so scanner-driven sign-ups keep their full acquisition trail.
+ * Record a strictly zero-PII `scanner_handoff_clicked` event with the chosen `handoff_mode` (`'backend' | 'blocks'`).
  */
-export function decorateHandoffUrl(handoffUrl: string): string {
+export function trackHandoffClicked(
+	report: Pick<ScanReport, 'platform' | 'grade' | 'score' | 'summary'>,
+	mode: HandoffMode,
+): void {
+	trackScannerEvent('scanner_handoff_clicked', {
+		handoff_mode: mode,
+		platform: report.platform,
+		grade: report.grade,
+		score: report.score,
+		critical_count: report.summary.critical,
+		high_count: report.summary.high,
+	});
+}
+
+/**
+ * Append preserved `.sharable.work` UTMs, `sh_ch`, and optional `mode` (`backend` | `blocks`)
+ * to `app.sharable.work/migrate?handoff=...` so scanner-driven sign-ups keep their full acquisition trail.
+ */
+export function decorateHandoffUrl(handoffUrl: string, mode?: HandoffMode): string {
 	try {
 		const u = new URL(handoffUrl);
+		if (mode) {
+			u.searchParams.set('mode', mode);
+		}
 		const attr = readAttribution();
-		const pageParams = new URLSearchParams(window.location.search);
+		const pageParams = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '');
 		const srcUtm = attr.last_utm ?? attr.first_utm ?? {};
 		const keys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'ref'] as const;
 		for (const k of keys) {

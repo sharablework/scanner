@@ -45,7 +45,7 @@ export const FindingSchema = z.object({
 	evidence: EvidenceSchema,
 	/** Actionable remediation in the existing app (Lovable/Supabase/code). */
 	remediation: z.string(),
-	/** How porting into Sharable (keeping Supabase data in place) eliminates this vulnerability class. */
+	/** How offloading backend governance to Sharable (keeping your frontend & Supabase data in place, or rebuilding on blocks) eliminates this vulnerability class. */
 	sharableMitigation: z.string(),
 });
 export type Finding = z.infer<typeof FindingSchema>;

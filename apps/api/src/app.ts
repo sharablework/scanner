@@ -12,12 +12,19 @@ import {
 	ingestLovableProject,
 	LovableMcpClient,
 } from '@sharable/lovable';
-import { createMigrationHandoffToken, formatMarkdown, formatSarif, scanAppIR } from '@sharable/scanner';
+import {
+	buildMigrationHandoffUrl,
+	createMigrationHandoffToken,
+	formatMarkdown,
+	formatSarif,
+	scanAppIR,
+	withHandoffMode,
+} from '@sharable/scanner';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { z } from 'zod';
 import { SlidingWindowLimiter } from './rate-limit.ts';
-import { MemoryReportStore, type ReportStore } from './store.ts';
+import { createDefaultReportStore, type ReportStore } from './store.ts';
 import { createApiTelemetry, type ScannerMetricEvent } from './telemetry.ts';
 
 export interface ScannerAppOptions {
@@ -65,7 +72,7 @@ const LovableScanInput = z.object({
 const MAX_ZIP_BYTES = 20 * 1024 * 1024;
 
 export function createScannerApp(opts: ScannerAppOptions = {}): Hono {
-	const store = opts.store ?? new MemoryReportStore();
+	const store = opts.store ?? createDefaultReportStore();
 	const handoffSecret = opts.handoffSecret ?? process.env.HANDOFF_SECRET ?? 'dev-handoff-secret-change-in-prod';
 	const sharableAppUrl = (opts.sharableAppUrl ?? process.env.SHARABLE_APP_URL ?? 'https://app.sharable.work').replace(
 		/\/$/,
@@ -111,8 +118,12 @@ export function createScannerApp(opts: ScannerAppOptions = {}): Hono {
 			fetch: opts.fetch,
 			dnsLookup: opts.dnsLookup,
 		});
-		const token = createMigrationHandoffToken(ir, report, handoffSecret);
-		const handoffUrl = `${sharableAppUrl}/migrate?handoff=${encodeURIComponent(token)}`;
+		const token = createMigrationHandoffToken(ir, report, handoffSecret, { recommendedMode: 'backend' });
+		const handoffUrl = buildMigrationHandoffUrl(sharableAppUrl, token);
+		const handoffUrls = {
+			backend: buildMigrationHandoffUrl(sharableAppUrl, token, 'backend'),
+			blocks: buildMigrationHandoffUrl(sharableAppUrl, token, 'blocks'),
+		};
 		const now = Date.now();
 		await store.put({
 			report,
@@ -121,7 +132,7 @@ export function createScannerApp(opts: ScannerAppOptions = {}): Hono {
 			expiresAt: now + reportTtlMs,
 		});
 		telemetry.recordScan(report, isDemo);
-		return { report, sharePath: `/r/${report.id}`, handoffUrl };
+		return { report, sharePath: `/r/${report.id}`, handoffUrl, handoffUrls };
 	};
 
 	app.get('/api/health', (c) => c.json({ ok: true, service: 'sharable-security-scanner', version: '0.1.0' }));
@@ -267,7 +278,15 @@ export function createScannerApp(opts: ScannerAppOptions = {}): Hono {
 		if (format === 'sarif') {
 			return c.json(formatSarif(entry.report), 200, { 'content-type': 'application/sarif+json; charset=utf-8' });
 		}
-		return c.json({ report: entry.report, sharePath: `/r/${entry.report.id}`, handoffUrl: entry.handoffUrl });
+		return c.json({
+			report: entry.report,
+			sharePath: `/r/${entry.report.id}`,
+			handoffUrl: entry.handoffUrl,
+			handoffUrls: {
+				backend: withHandoffMode(entry.handoffUrl, 'backend'),
+				blocks: withHandoffMode(entry.handoffUrl, 'blocks'),
+			},
+		});
 	});
 
 	return app;

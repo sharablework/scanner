@@ -118,7 +118,7 @@ export async function runLiveRules(ir: AppIR, opts: LiveProbeOptions = {}): Prom
 			remediation:
 				'Rotate this key immediately, remove it from frontend code and VITE_/NEXT_PUBLIC_ environment variables, and move calls using it to a server-side secret.',
 			sharableMitigation:
-				'Sharable stores credentials encrypted in KMS and runs connector/function calls strictly server-side with declared capabilities—browser code never receives secrets.',
+				'Keep your frontend secret-free: offload third-party API calls and credentials to Sharable’s KMS-encrypted governed backend so browser code never receives secrets.',
 		});
 	}
 
@@ -141,7 +141,7 @@ export async function runLiveRules(ir: AppIR, opts: LiveProbeOptions = {}): Prom
 				evidence: { url: bundle.sourceMapUrl ?? `${bundle.url}.map` },
 				remediation: 'Disable public source maps in your Vite/bundler production build (`build.sourcemap: false`).',
 				sharableMitigation:
-					'Sharable renders apps from server-governed declarative definitions through the App Runtime, with no generated client codebase to reverse-engineer.',
+					'Offload auth, business logic, and privileged API routes to Sharable’s governed backend so your frontend stays thin with nothing sensitive to reverse-engineer—or rebuild on zero-code blocks.',
 			});
 		}
 
@@ -173,7 +173,7 @@ export async function runLiveRules(ir: AppIR, opts: LiveProbeOptions = {}): Prom
 				evidence: { url: ir.http.finalUrl, details: { missingHeaders: missing } },
 				remediation: `Configure your host or CDN to send: ${missing.join(', ')}.`,
 				sharableMitigation:
-					'Sharable serves every published app through a hardened runtime origin with consistent security headers and sandboxed custom components.',
+					'Keep your frontend behind hardened headers while offloading data & auth to Sharable’s governed backend, or run on Sharable’s hardened zero-code block runtime.',
 			});
 		}
 
@@ -195,7 +195,7 @@ export async function runLiveRules(ir: AppIR, opts: LiveProbeOptions = {}): Prom
 					evidence: { url: bundle.url, snippet: 'dangerouslySetInnerHTML' },
 					remediation: 'Avoid `dangerouslySetInnerHTML` or sanitize strictly with DOMPurify before rendering.',
 					sharableMitigation:
-						'Sharable declarative Views render typed fields safely without raw HTML injection, and custom Components run in an isolated sandbox.',
+						'Keep your frontend clean by fetching masked, typed records from Sharable’s governed backend—or render safely with Sharable’s declarative blocks.',
 				});
 				break;
 			}
@@ -308,7 +308,7 @@ export async function runLiveRules(ir: AppIR, opts: LiveProbeOptions = {}): Prom
 						},
 						remediation: `Enable Row Level Security on \`public.${table}\` (\`ALTER TABLE public."${table}" ENABLE ROW LEVEL SECURITY;\`) and replace any open \`anon\` SELECT policy with an authenticated ownership check.`,
 						sharableMitigation:
-							'Connect your Supabase database to Sharable in place via the server-side Supabase connector, govern access with Sharable App Roles & Record Type scopes, and lock down direct `anon` PostgREST access with one generated SQL script.',
+							'Keep your frontend and Supabase database in place: connect Sharable’s governed backend to enforce roles, SSO, and PII masking server-side, and revoke direct `anon` PostgREST access with one generated SQL script.',
 					});
 				}
 
@@ -327,7 +327,7 @@ export async function runLiveRules(ir: AppIR, opts: LiveProbeOptions = {}): Prom
 						remediation:
 							'Revoke `EXECUTE` from `anon` on sensitive functions (`REVOKE EXECUTE ON FUNCTION ... FROM anon;`) and verify `auth.uid()` inside `SECURITY DEFINER` RPCs.',
 						sharableMitigation:
-							'Sharable exposes only declared App Actions and Functions with explicit capability grants and server-side authentication.',
+							'Keep your frontend while offloading privileged RPCs to Sharable’s governed backend Actions with explicit capability grants, server-side auth, and MCP.',
 					});
 				}
 			}
@@ -366,7 +366,7 @@ export async function runLiveRules(ir: AppIR, opts: LiveProbeOptions = {}): Prom
 						remediation:
 							'Enable email confirmation in Supabase Auth settings, or disable public sign-up (`disable_signup = true`) for internal apps.',
 						sharableMitigation:
-							'Sharable enforces workspace membership, verified email/SSO sign-in, and explicit Audience caps (Private / Workspace / Invited / Public) on every app.',
+							'Keep your frontend and offload authentication to Sharable’s governed backend for verified email/SSO sign-in, workspace membership, and Audience caps—or rebuild on blocks.',
 					});
 				}
 			}
@@ -399,7 +399,7 @@ export async function runLiveRules(ir: AppIR, opts: LiveProbeOptions = {}): Prom
 						evidence: { url: fnUrl, details: { acao, acac } },
 						remediation: 'Restrict `Access-Control-Allow-Origin` to your app’s explicit production origin.',
 						sharableMitigation:
-							'Sharable serves apps and Data APIs on one origin per cell, removing fragile hand-rolled CORS headers.',
+							'Offload Edge Function endpoints to Sharable’s governed backend APIs with managed origin policies and auth—removing fragile hand-rolled CORS headers.',
 					});
 				}
 			} catch {

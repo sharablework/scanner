@@ -1,6 +1,6 @@
 import type { Finding, Grade, ScanReport, Severity } from '@sharable/scanner';
 import { useState } from 'react';
-import { decorateHandoffUrl, trackScannerEvent } from './telemetry.ts';
+import { decorateHandoffUrl, trackHandoffClicked, trackScannerEvent } from './telemetry.ts';
 
 interface ReportCardProps {
 	report: ScanReport;
@@ -70,7 +70,8 @@ export function ReportCard({ report, sharePath, handoffUrl, apiBase }: ReportCar
 		setTimeout(() => setCopied(false), 2000);
 	};
 
-	const trackedHandoffUrl = decorateHandoffUrl(handoffUrl);
+	const backendHandoffUrl = decorateHandoffUrl(handoffUrl, 'backend');
+	const blocksHandoffUrl = decorateHandoffUrl(handoffUrl, 'blocks');
 
 	const renderFinding = (f: Finding) => {
 		const location = f.evidence.file
@@ -96,7 +97,7 @@ export function ReportCard({ report, sharePath, handoffUrl, apiBase }: ReportCar
 						<div>{f.remediation}</div>
 					</div>
 					<div className="compare-box sharable">
-						<div className="compare-label">Eliminated in Sharable</div>
+						<div className="compare-label">With Sharable</div>
 						<div>{f.sharableMitigation}</div>
 					</div>
 				</div>
@@ -213,30 +214,45 @@ export function ReportCard({ report, sharePath, handoffUrl, apiBase }: ReportCar
 				<div className="findings-list">{filtered.map(renderFinding)}</div>
 			)}
 
-			<div className="migrate-cta">
-				<div>
-					<h2>Keep your Supabase data in place. Lock down everything else.</h2>
-					<p>
-						Port this app into Sharable to put your existing Supabase tables behind One Data Plane, policy-based
-						sharing, KMS secrets, and an automatic REST API and MCP server—with zero data migration.
-					</p>
+			<aside className="migrate-cta" aria-label="Next steps in Sharable">
+				<div className="migrate-cta-grid">
+					<div className="cta-path cta-path-primary">
+						<span className="cta-badge">Recommended · Zero data migration</span>
+						<h2>Keep your Lovable/v0 frontend — Lock down your backend in Sharable</h2>
+						<p>
+							Keep your UI and Supabase data right where they are. Revoke public Supabase access, delete fragile auth
+							&amp; RLS code, and offload SSO, PII masking, Slack unfurls, and MCP to Sharable’s governed backend.
+						</p>
+						<div className="cta-actions">
+							<a
+								className="btn-primary"
+								href={backendHandoffUrl}
+								onClick={() => trackHandoffClicked(report, 'backend')}
+							>
+								Keep frontend &amp; lock down backend →
+							</a>
+						</div>
+					</div>
+
+					<div className="cta-path cta-path-secondary">
+						<span className="cta-badge cta-badge-muted">Zero-code option</span>
+						<h3>Or rebuild on zero-code governed blocks</h3>
+						<p>
+							Prefer not to maintain a custom frontend? Rebuild simple internal ops trackers, admin queues, and
+							approvals directly on Sharable’s reusable governed blocks.
+						</p>
+						<div className="cta-actions">
+							<a
+								className="btn-cta-outline"
+								href={blocksHandoffUrl}
+								onClick={() => trackHandoffClicked(report, 'blocks')}
+							>
+								Rebuild on governed blocks →
+							</a>
+						</div>
+					</div>
 				</div>
-				<a
-					className="btn-primary"
-					href={trackedHandoffUrl}
-					onClick={() =>
-						trackScannerEvent('scanner_handoff_clicked', {
-							platform: report.platform,
-							grade: report.grade,
-							score: report.score,
-							critical_count: report.summary.critical,
-							high_count: report.summary.high,
-						})
-					}
-				>
-					Port &amp; Secure in Sharable →
-				</a>
-			</div>
+			</aside>
 		</section>
 	);
 }

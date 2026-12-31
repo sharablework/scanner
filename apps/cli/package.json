@@ -1,14 +1,50 @@
 {
-	"name": "@sharable/scanner-cli",
+	"name": "@sharablework/scanner",
 	"version": "0.1.0",
-	"private": true,
+	"private": false,
 	"license": "Apache-2.0",
 	"type": "module",
-	"description": "Standalone CLI for Sharable Security Scanner (supports Free/Pro Lovable localhost OAuth + CI SARIF)",
-	"bin": {
-		"sharable-scan": "./src/bin.ts"
+	"description": "Standalone CLI for Sharable Security Scanner — audit Lovable, Bolt, v0, Replit & Supabase apps (SARIF, PR scorecard & Lovable MCP localhost OAuth)",
+	"keywords": [
+		"security",
+		"scanner",
+		"supabase",
+		"rls",
+		"lovable",
+		"bolt",
+		"v0",
+		"replit",
+		"sarif",
+		"sharable"
+	],
+	"homepage": "https://scan.sharable.work",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/sharablework/scanner.git",
+		"directory": "apps/cli"
 	},
-	"dependencies": {
+	"bugs": {
+		"url": "https://github.com/sharablework/scanner/issues"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"engines": {
+		"node": ">=24"
+	},
+	"bin": {
+		"scanner": "./dist/bin.mjs",
+		"sharable-scan": "./dist/bin.mjs"
+	},
+	"files": [
+		"dist",
+		"README.md"
+	],
+	"scripts": {
+		"build": "node scripts/build.mjs",
+		"prepublishOnly": "pnpm build"
+	},
+	"devDependencies": {
 		"@sharable/app-ir": "workspace:*",
 		"@sharable/lovable": "workspace:*",
 		"@sharable/scanner": "workspace:*"

@@ -1,5 +1,5 @@
 name: "Sharable Security Scanner"
-description: "Audit Lovable, Bolt, v0, Replit, Base44 & Supabase apps for missing RLS, exposed tables & keys (SARIF + PR scorecard)."
+description: "Audit Lovable, Bolt, v0, Replit & Supabase apps for missing RLS, exposed tables & keys (SARIF + PR scorecard)."
 author: "Sharable (sharable.work)"
 branding:
   icon: "shield"

@@ -27,7 +27,7 @@ describe('Scanner HTTP API', () => {
 		expect(json.error).toBe('blocked_url');
 	});
 
-	it('runs demo scan, returns valid signed Sharable handoff URL, and serves JSON/MD/SARIF report permalinks', async () => {
+	it('runs demo scan, returns valid signed dual-mode Sharable handoff URLs, and serves JSON/MD/SARIF report permalinks', async () => {
 		const app = createScannerApp({ handoffSecret: 'unit-secret', sharableAppUrl: 'https://app.sharable.work' });
 		const res = await app.request('/api/scan/demo', { method: 'POST' });
 		expect(res.status).toBe(200);
@@ -35,13 +35,29 @@ describe('Scanner HTTP API', () => {
 			report: { id: string; grade: string; findings: unknown[] };
 			sharePath: string;
 			handoffUrl: string;
+			handoffUrls: { backend: string; blocks: string };
 		};
 		expect(body.report.grade).toBe('F');
 		expect(body.sharePath).toBe(`/r/${body.report.id}`);
 
 		const handoffToken = new URL(body.handoffUrl).searchParams.get('handoff')!;
 		const verified = verifyMigrationHandoffToken(handoffToken, 'unit-secret');
+		expect(verified?.version).toBe(1);
 		expect(verified?.scanId).toBe(body.report.id);
+		expect(verified?.recommendedMode).toBe('backend');
+
+		const backendUrl = new URL(body.handoffUrls.backend);
+		const blocksUrl = new URL(body.handoffUrls.blocks);
+		expect(backendUrl.searchParams.get('mode')).toBe('backend');
+		expect(backendUrl.searchParams.get('handoff')).toBe(handoffToken);
+		expect(blocksUrl.searchParams.get('mode')).toBe('blocks');
+		expect(blocksUrl.searchParams.get('handoff')).toBe(handoffToken);
+
+		const jsonRes = await app.request(`/api/reports/${body.report.id}`);
+		expect(jsonRes.status).toBe(200);
+		const saved = (await jsonRes.json()) as { handoffUrls: { backend: string; blocks: string } };
+		expect(new URL(saved.handoffUrls.backend).searchParams.get('mode')).toBe('backend');
+		expect(new URL(saved.handoffUrls.blocks).searchParams.get('mode')).toBe('blocks');
 
 		const sarifRes = await app.request(`/api/reports/${body.report.id}?format=sarif`);
 		expect(sarifRes.status).toBe(200);
@@ -50,7 +66,9 @@ describe('Scanner HTTP API', () => {
 
 		const mdRes = await app.request(`/api/reports/${body.report.id}?format=md`);
 		expect(mdRes.status).toBe(200);
-		expect(await mdRes.text()).toContain('Eliminated in Sharable');
+		const md = await mdRes.text();
+		expect(md).toContain('With Sharable:');
+		expect(md).toContain('Keep your frontend');
 	});
 
 	it('lists and scans Lovable projects via FakeLovableServer MCP', async () => {

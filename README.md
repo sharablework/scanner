@@ -9,7 +9,7 @@
 
   <h3>Sharable Security Scanner</h3>
   <p>
-    Free, Apache-2.0 security scanner (CLI, Web UI, API &amp; GitHub Action) for vibe-coded apps built on <strong>Lovable, Bolt, v0, Replit, Base44 &amp; Supabase</strong>.
+    Free, Apache-2.0 security scanner (CLI, Web UI, API &amp; GitHub Action) for vibe-coded apps built on <strong>Lovable, Bolt, v0, Replit &amp; Supabase</strong>.
   </p>
 
   <p>
@@ -31,10 +31,11 @@ AI app builders make it easy to ship a working prototype in 20 minutes - and jus
 
 ## What it checks
 
-- **Passive backend probes (zero PII):** detects exposed Supabase PostgREST tables, permissive GoTrue auth settings, and open public endpoints without downloading user data.
-- **Static SQL, RLS & Edge Function analysis:** parses migrations, `types.ts`, `config.toml`, client bundles, and sourcemaps to catch missing RLS, overly broad policies (`USING (true)`), unauthenticated functions, and hardcoded keys.
-- **Live DB drift & Lovable MCP adapter:** read-only SQL guard + localhost OAuth for all Lovable plans (`--lovable`) or workspace API key (`LOVABLE_API_KEY`).
-- **Actionable reporting:** A-F security grade, terminal table, JSON, Markdown, and SARIF 2.1.0 for CI/CD.
+- **Passive backend probes (zero PII):** detects exposed Supabase PostgREST tables, permissive GoTrue auth settings, exposed RPCs, wildcard Edge Function CORS, leaked client keys, exposed sourcemaps, missing security headers, and `dangerouslySetInnerHTML` sinks without storing user data.
+- **Static SQL, RLS & Edge Function analysis:** parses migrations, `types.ts`, `config.toml`, client code, and Edge Functions to catch missing RLS, overly broad policies (`USING (true)`), `UPDATE` policies missing `WITH CHECK`, `SECURITY DEFINER` RPC risks, views bypassing RLS, public storage buckets, unauthenticated Edge Functions / AI proxies / webhooks, committed `.env` files, and client-side auth gates.
+- **Live DB drift & Lovable MCP adapter:** read-only SQL guard + localhost OAuth for all Lovable plans (`--lovable`) or workspace API key (`LOVABLE_API_KEY`) to verify live Postgres RLS, schema drift, `pg_policies`, and public storage buckets.
+- **Supported platforms:** automatically detects **Lovable (Vite & TanStack Start)**, **Bolt**, **v0 (Next.js)**, **Replit**, and **generic React/Vite SPAs** backed by **Supabase**. *(Roadmap / Planned: Base44 platform detection and checks.)*
+- **Actionable reporting:** A-F security grade, terminal table, JSON, Markdown, PR Security Scorecard comment, and SARIF 2.1.0 for CI/CD.
 
 ---
 
@@ -94,21 +95,26 @@ Let users and contributors know your app is checked for missing Postgres RLS pol
 
 ## Quick start (CLI & Web UI)
 
+Requires Node 24+.
+
+### Run via `npx` (standalone CLI)
+
+```sh
+npx @sharablework/scanner https://my-app.lovable.app
+npx @sharablework/scanner ./my-v0-or-bolt-app --format md --out audit.md
+npx @sharablework/scanner owner/repo --format sarif --out report.sarif --fail-on high
+npx @sharablework/scanner --lovable                   # Free/Pro/Business/Enterprise via Lovable MCP
+```
+
+### Run from source (API + Web UI + CLI)
+
 Requires Node 24+ and pnpm 12+.
 
 ```sh
 pnpm install
 FAKE_LOVABLE=1 pnpm dev   # API on http://localhost:4100 (with built-in demo & FakeLovableServer)
 pnpm dev:web              # Web UI on http://localhost:5174
-```
-
-### CLI examples
-
-```sh
-pnpm scan https://my-app.lovable.app
-pnpm scan ./my-v0-or-bolt-app --format md --out audit.md
-pnpm scan owner/repo --format sarif --out report.sarif --fail-on high
-pnpm scan --lovable                   # Free/Pro/Business/Enterprise via Lovable MCP
+pnpm scan ./my-app        # Run CLI directly from the workspace
 ```
 
 ## What is inside
@@ -117,10 +123,10 @@ pnpm scan --lovable                   # Free/Pro/Business/Enterprise via Lovable
 | :--- | :--- |
 | `packages/app-ir` | Shared normalized `AppIR` schema, SSRF-hardened URL/bundle/sourcemap fetcher, GitHub & ZIP/folder ingestors, and Supabase SQL / `types.ts` / `config.toml` parsers |
 | `packages/lovable` | Dedicated Lovable adapter: MCP client (`https://mcp.lovable.dev`) with strict read-only SQL guard + localhost OAuth for all Lovable plans, REST API client (`https://api.lovable.dev/v1`), live Postgres RLS introspection, and `FakeLovableServer` |
-| `packages/scanner` | 3-layer rule engine (live URL/PostgREST zero-PII probes, static SQL/RLS/Edge Functions/client auth, live DB drift), A-F scoring, SARIF 2.1.0 / Markdown / JSON reporters, and HMAC-signed Sharable migration handoff tokens |
-| `apps/api` | Stateless Hono API (local Node server + AWS Lambda handler in `src/lambda.ts`) |
+| `packages/scanner` | 3-layer rule engine (live URL/PostgREST zero-PII probes, static SQL/RLS/Edge Functions/client auth, live DB drift), A-F scoring, SARIF 2.1.0 / Markdown / PR Scorecard / JSON reporters, and HMAC-signed dual-mode Sharable handoff tokens |
+| `apps/api` | Stateless Hono API (local Node server + AWS Lambda handler in `src/lambda.ts`) with S3-backed durable report permalinks (`REPORT_STORE_BUCKET` / `AWS_REGION` — see [`apps/api/README.md`](apps/api/README.md)) |
 | `apps/web` | Sharable-branded standalone web app built for **AWS Amplify** (`amplify.yml`) |
-| `apps/cli` | Standalone CLI (`pnpm scan`) supporting live URLs, directories, ZIPs, GitHub repos, and `--lovable` |
+| `apps/cli` | Standalone npm-publishable CLI (`@sharablework/scanner` / `npx @sharablework/scanner`) bundled for zero-dependency execution across live URLs, directories, ZIPs, GitHub repos, and `--lovable` |
 
 ## Verify
 
@@ -128,18 +134,23 @@ pnpm scan --lovable                   # Free/Pro/Business/Enterprise via Lovable
 pnpm test
 pnpm typecheck
 pnpm lint
-pnpm build:web
+pnpm build
 ```
 
 ---
 
-## Ready to move off fragile generated code?
+## Keep your frontend. Lock down your backend in Sharable.
 
-You can use this scanner forever with zero strings attached. If your team wants governed business apps built from reusable building blocks instead of piles of generated code - with platform-enforced RLS, Slack unfurls, mobile apps, and MCP built in - take a look at [**Sharable (`sharablework/platform`)**](https://github.com/sharablework/platform) or [**sharable.work/security**](https://sharable.work/security).
+You can use this scanner forever with zero strings attached. When you are ready to harden an AI-built app without throwing away your UI, [**Sharable (`sharablework/platform`)**](https://github.com/sharablework/platform) gives you two paths:
+
+- **Keep your Lovable/v0 frontend & Supabase data in place:** revoke public Supabase access, delete fragile auth and RLS code, and offload SSO, PII masking, Slack unfurls, and MCP to Sharable's governed backend with zero data migration.
+- **Or rebuild on zero-code governed blocks:** ideal for simple internal ops trackers, admin queues, and approval flows.
+
+Learn more at [**sharable.work/security**](https://sharable.work/security).
 
 ## Contributing & License
 
-- Looking to add a check for **Base44, Bolt, v0, Replit, or Supabase**? Browse [`good first issue`](https://github.com/sharablework/scanner/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) or open a PR!
+- Want to add a new rule for **Lovable, Bolt, v0, Replit, or Supabase** — or help build planned **Base44** support? Browse [`good first issue`](https://github.com/sharablework/scanner/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) or open a PR!
 - Licensed under the **Apache License 2.0** - see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE).
 - Trademarks and brand assets are governed by [`TRADEMARKS.md`](TRADEMARKS.md).
 - Contributions require agreeing to [`CLA.md`](CLA.md) (see [`CONTRIBUTING.md`](CONTRIBUTING.md)).
